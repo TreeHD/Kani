@@ -1,5 +1,16 @@
 <script setup lang="ts">
-import { Mic, MicOff, Radio, SkipForward, CircleStop, Video, Plus, X } from '@lucide/vue'
+import {
+  AudioLines,
+  ListMusic,
+  Mic,
+  MicOff,
+  Radio,
+  SkipForward,
+  CircleStop,
+  Video,
+  Plus,
+  X,
+} from '@lucide/vue'
 import { target, youtubeId, type Karaoke, type Position } from '../../rtc/plugins/karaoke'
 import { Stage, Recording } from '../composables/stage'
 const props = defineProps<{ room: Karaoke; connected: boolean }>()
@@ -273,117 +284,188 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <div class="ktv">
-    <audio ref="speaker" autoplay />
-    <div class="line">
-      <strong><Radio /> {{ connected ? '雙人歌房' : '單人練唱' }}</strong>
-      <span>{{ state.singing ? '對方已開麥' : '建議戴耳機' }}</span>
-      <button v-if="muted" @click="listen">收聽對方</button>
-    </div>
-    <b v-if="state.recording" class="text-red-600">● 對方正在錄影</b>
-    <div ref="mount" v-show="current" class="stage"></div>
-    <div v-if="current" class="line">
-      <b>{{ mine ? '你主唱 · 用播放器控制進度' : '跟隨對方 · 同步誤差 ' + drift + ' ms' }}</b>
-      <button v-if="mine || room.host" @click="remove(current.id)"><SkipForward />切歌</button>
-      <button v-if="!mine" @click="resync">重新同步</button>
-    </div>
-    <p v-if="error">{{ error }} <button @click="load">重試</button></p>
-    <p v-if="blocked">請在播放器內按播放，啟用同步。</p>
-    <label v-if="current && !mine && state.singing"
-      >伴奏延後微調 {{ offset }} ms · 網路來回約 {{ ping }} ms
-      <input v-model.number="offset" @change="resync" type="range" min="-300" max="600" step="10" />
-    </label>
-    <div class="line">
-      <button :disabled="busy" :class="mic ? 'dark' : 'coral'" @click="mic ? stopMic() : sing()">
-        <MicOff v-if="mic" /><Mic v-else />{{ mic ? '關麥' : '開麥' }}
-      </button>
-      <button v-for="emoji in ['👏', '🔥', '💖']" :key="emoji" @click="sendCheer(emoji)">
-        {{ emoji }}
-      </button>
-      <span class="cheer">{{ reaction }}</span>
-    </div>
-    <details>
-      <summary>人聲調音 · Echo、升降 Key、降噪</summary>
-      <label
-        >人聲 {{ settings.voice }}%<input v-model.number="settings.voice" type="range" max="180"
-      /></label>
-      <label
-        >Echo {{ settings.echo }}%<input v-model.number="settings.echo" type="range" max="65"
-      /></label>
-      <label
-        >人聲 Key {{ settings.key
-        }}<input v-model.number="settings.key" type="range" min="-6" max="6"
-      /></label>
+    <section class="console-panel">
+      <audio ref="speaker" autoplay />
       <div class="line">
-        <label><input type="checkbox" v-model="settings.noise" /> 降噪</label>
+        <strong><Radio /> {{ connected ? '雙人歌房' : '單人練唱' }}</strong>
+        <span>{{ state.singing ? '對方已開麥' : '建議戴耳機' }}</span>
+        <button v-if="muted" @click="listen">收聽對方</button>
+      </div>
+      <b v-if="state.recording" class="text-red-600">● 對方正在錄影</b>
+      <div v-if="!current" class="stage idle">
+        <AudioLines :size="56" />
+        <h2>點一首歌，開始唱</h2>
+        <p>貼上 YouTube 連結，和朋友輪流當主唱。</p>
+      </div>
+      <div ref="mount" v-show="current" class="stage"></div>
+      <div v-if="current" class="line">
+        <b>{{ mine ? '你主唱 · 用播放器控制進度' : '跟隨對方 · 同步誤差 ' + drift + ' ms' }}</b>
+        <button v-if="mine || room.host" @click="remove(current.id)"><SkipForward />切歌</button>
+        <button v-if="!mine" @click="resync">重新同步</button>
+      </div>
+      <p v-if="error">{{ error }} <button @click="load">重試</button></p>
+      <p v-if="blocked">請在播放器內按播放，啟用同步。</p>
+      <label v-if="current && !mine && state.singing"
+        >伴奏延後微調 {{ offset }} ms · 網路來回約 {{ ping }} ms
+        <input
+          v-model.number="offset"
+          @change="resync"
+          type="range"
+          min="-300"
+          max="600"
+          step="10"
+        />
+      </label>
+      <div class="line">
+        <button :disabled="busy" :class="mic ? 'dark' : 'coral'" @click="mic ? stopMic() : sing()">
+          <MicOff v-if="mic" /><Mic v-else />{{ mic ? '關麥' : '開麥' }}
+        </button>
+        <button v-for="emoji in ['👏', '🔥', '💖']" :key="emoji" @click="sendCheer(emoji)">
+          {{ emoji }}
+        </button>
+        <span class="cheer">{{ reaction }}</span>
+      </div>
+      <details>
+        <summary>人聲調音 · Echo、升降 Key、降噪</summary>
         <label
-          ><input type="checkbox" :disabled="recording || capturing" v-model="settings.monitor" />
-          耳機監聽</label
+          >人聲 {{ settings.voice }}%<input v-model.number="settings.voice" type="range" max="180"
+        /></label>
+        <label
+          >Echo {{ settings.echo }}%<input v-model.number="settings.echo" type="range" max="65"
+        /></label>
+        <label
+          >人聲 Key {{ settings.key
+          }}<input v-model.number="settings.key" type="range" min="-6" max="6"
+        /></label>
+        <div class="line">
+          <label><input type="checkbox" v-model="settings.noise" /> 降噪</label>
+          <label
+            ><input type="checkbox" :disabled="recording || capturing" v-model="settings.monitor" />
+            耳機監聽</label
+          >
+        </div>
+      </details>
+      <div class="line">
+        <button
+          :disabled="capturing"
+          :class="{ coral: recording }"
+          @click="recording ? stopRecording() : record()"
+        >
+          <CircleStop v-if="recording" /><Video v-else />{{ recording ? '停止錄影' : '本機錄影' }}
+        </button>
+        <a v-if="download" :href="download" :download="filename">下載錄影</a>
+      </div>
+      <p>
+        {{
+          recording
+            ? tabSound
+              ? '錄製中 · 分享音訊與自己的麥克風'
+              : '錄製中 · 僅雙方麥克風與畫面'
+            : '請先取得對方同意，選目前分頁並勾選分享音訊。要錄自己請開麥。'
+        }}
+      </p>
+    </section>
+    <section class="playlist">
+      <h2 class="line"><ListMusic />點歌台</h2>
+      <form class="line" @submit.prevent="add">
+        <input v-model="link" placeholder="貼上 YouTube 影片連結" required />
+        <button class="dark" :disabled="!room.host && !state.ready"><Plus />點歌</button>
+      </form>
+      <div class="line">
+        <input v-model="search" placeholder="歌名或歌手" />
+        <a
+          v-for="kind in ['伴奏', '歌詞版', 'MV']"
+          :key="kind"
+          target="_blank"
+          rel="noopener noreferrer"
+          :href="
+            'https://www.youtube.com/results?search_query=' +
+            encodeURIComponent(search + ' ' + kind)
+          "
+          >{{ kind }} ↗</a
         >
       </div>
-    </details>
-    <form class="line" @submit.prevent="add">
-      <input v-model="link" placeholder="貼上 YouTube 影片連結" required />
-      <button class="dark" :disabled="!room.host && !state.ready"><Plus />點歌</button>
-    </form>
-    <div class="line">
-      <input v-model="search" placeholder="歌名或歌手" />
-      <a
-        v-for="kind in ['伴奏', '歌詞版', 'MV']"
-        :key="kind"
-        target="_blank"
-        rel="noopener noreferrer"
-        :href="
-          'https://www.youtube.com/results?search_query=' + encodeURIComponent(search + ' ' + kind)
-        "
-        >{{ kind }} ↗</a
-      >
-    </div>
-    <p>在 YouTube 選歌，複製分享連結回來點歌。點歌者主唱，下首由主唱按播放。</p>
-    <ol v-if="state.queue.length">
-      <li class="line" v-for="(song, i) in state.queue" :key="song.id">
-        <b
-          >{{ i === 0 ? '現正' : '#' + (i + 1) }} · {{ song.host === room.host ? '我' : '對方' }}</b
-        >
-        <a target="_blank" rel="noopener noreferrer" :href="'https://youtu.be/' + song.video"
-          >{{ song.video }} ↗</a
-        >
-        <button
-          v-if="room.host || song.host === room.host"
-          aria-label="移除歌曲"
-          @click="remove(song.id)"
-        >
-          <X />
-        </button>
-      </li>
-    </ol>
-    <div class="line">
-      <button
-        :disabled="capturing"
-        :class="{ coral: recording }"
-        @click="recording ? stopRecording() : record()"
-      >
-        <CircleStop v-if="recording" /><Video v-else />{{ recording ? '停止錄影' : '本機錄影' }}
-      </button>
-      <a v-if="download" :href="download" :download="filename">下載錄影</a>
-    </div>
-    <p>
-      {{
-        recording
-          ? tabSound
-            ? '錄製中 · 分享音訊與自己的麥克風'
-            : '錄製中 · 僅雙方麥克風與畫面'
-          : '請先取得對方同意，選目前分頁並勾選分享音訊。要錄自己請開麥。'
-      }}
-    </p>
+      <p>在 YouTube 選歌，複製分享連結回來點歌。點歌者主唱，下首由主唱按播放。</p>
+      <h2 class="line queue-label">
+        房間歌單 <small>{{ state.queue.length }} / 30</small>
+      </h2>
+      <ol v-if="state.queue.length">
+        <li class="line" v-for="(song, i) in state.queue" :key="song.id">
+          <b
+            >{{ i === 0 ? '現正' : '#' + (i + 1) }} ·
+            {{ song.host === room.host ? '我' : '對方' }}</b
+          >
+          <a target="_blank" rel="noopener noreferrer" :href="'https://youtu.be/' + song.video"
+            >{{ song.video }} ↗</a
+          >
+          <button
+            v-if="room.host || song.host === room.host"
+            aria-label="移除歌曲"
+            @click="remove(song.id)"
+          >
+            <X />
+          </button>
+        </li>
+      </ol>
+      <p v-if="!state.queue.length" class="empty">目前還沒有歌曲</p>
+    </section>
   </div>
 </template>
 <style scoped>
 .ktv {
   display: grid;
-  gap: 12px;
-  margin-top: 18px;
+  grid-template-columns: minmax(0, 1.6fr) minmax(350px, 1fr);
+  align-items: start;
+  gap: 22px;
   font-size: 14px;
   min-width: 0;
+}
+.ktv section {
+  display: grid;
+  gap: 16px;
+  padding: 22px;
+}
+.ktv h2 {
+  font-size: 18px;
+}
+.queue-label {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.empty {
+  padding: 32px 0;
+  text-align: center;
+  background: #faf9f5;
+  border-radius: 12px;
+}
+.idle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  background: radial-gradient(ellipse at 90% 110%, #834452, transparent 65%), #182e46;
+}
+.idle svg {
+  color: #ff9477;
+  margin-bottom: 16px;
+}
+.idle p {
+  color: #e0e5ed;
+  margin-top: 5px;
+  text-align: center;
+}
+@media (max-width: 950px) {
+  .ktv {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .ktv section {
+    padding: 16px;
+  }
+  .ktv:has(.idle) .playlist {
+    order: -1;
+  }
 }
 .line,
 strong,
@@ -402,7 +484,9 @@ a {
   color: #c64431;
 }
 .stage {
-  background: #152839;
+  background-color: #152839;
+  border-radius: 14px;
+  overflow: hidden;
   aspect-ratio: 16/9;
   min-height: 200px;
   width: 100%;
