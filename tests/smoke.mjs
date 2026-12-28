@@ -55,6 +55,11 @@ try {
   await b.close()
   await a.getByText('等待連線', { exact: true }).waitFor()
   await a.locator('select').selectOption('auto')
+  await a.waitForFunction(
+    async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated',
+    null,
+    { timeout: 30000 },
+  )
   await a.reload()
   await a.getByText('等待連線', { exact: true }).waitFor()
   assert.equal(await a.locator('code').innerText(), id)
