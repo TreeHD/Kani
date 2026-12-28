@@ -24,7 +24,7 @@ export async function plugins(browser, url) {
         key: crypto.randomUUID(),
         target,
         auto: true,
-        endpoint: 'ws://' + location.host + '/api/ws/',
+        endpoint: (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/ws/',
         features: target ? [ping] : [new TextTransfer(), ping],
       })
       return room.start()

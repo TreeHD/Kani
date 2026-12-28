@@ -2,6 +2,18 @@
 
 Nuxt 4 的 CSR 頁面與可安裝 PWA，使用 Tailwind、Hono、Cloudflare Workers、Durable Objects、D1 和 R2。使用者可直接以訪客身分進入。帳號功能透過 Cloudflare Access 接到既有身分提供者。
 
+## 正式站與自動部署
+
+[開啟 Kani](https://kani-webrtc.treexhd.workers.dev) · [GitHub](https://github.com/TreeHD/Kani)
+
+Cloudflare Workers Builds 監看 TreeHD/Kani 的 main 分支。推送或合併至 main 後，Cloudflare 會在儲存庫根目錄執行 `npm run build`，成功後執行 `npx cf deploy --prebuilt`。其他分支不會部署到正式站。可在 Cloudflare 的 kani-webrtc → Builds 檢查建置狀態。
+
+已安裝 Playwright Chromium 後，可用下列命令在正式站建立短暫測試房間並測試傳輸。
+
+```sh
+KANI_BASE_URL=https://kani-webrtc.treexhd.workers.dev npm test
+```
+
 ## 本機執行
 
 建議 Node 24.15 以上的 24.x 版本。使用 npm 與專案的 lockfile。

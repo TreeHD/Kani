@@ -6,7 +6,7 @@ const browser = await chromium.launch({
   args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
 })
 try {
-  const url = 'http://localhost:4180/'
+  const url = new URL('/', process.env.KANI_BASE_URL || 'http://localhost:4180/').href
   await plugins(browser, url)
   const a = await browser.newPage({ viewport: { width: 1340, height: 920 } })
   const b = await browser.newPage({ viewport: { width: 390, height: 844 } })
