@@ -1,0 +1,5 @@
+export { RoomClient } from './room'
+export { Feature, type Port } from './feature'
+export { TextTransfer } from './plugins/text'
+export { ScreenShare } from './plugins/screen'
+export { FileTransfer } from './plugins/files'

@@ -1,0 +1,9 @@
+node_modules
+.output
+.nuxt
+.cloudflare
+.wrangler
+dist
+.env*
+.dev.vars
+.data
