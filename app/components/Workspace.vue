@@ -2,6 +2,7 @@
 import { useRoom } from '../composables/useRoom'
 import {
   LogIn,
+  MicVocal,
   Plus,
   Link2,
   QrCode,
@@ -37,6 +38,7 @@ const {
   online,
   connected,
   device,
+  karaoke,
   peer,
   pending,
   received,
@@ -72,7 +74,18 @@ const tabs = [
   { name: '檔案', icon: Folder },
   { name: '剪貼簿', icon: Clipboard },
   { name: '共享畫面', icon: Monitor },
+  { name: 'KTV', icon: MicVocal },
 ]
+const activity = ref('')
+const visited = ref(false)
+const songCount = ref(0)
+karaoke.on('change', (s) => {
+  songCount.value = s.queue.length
+  if (s.recording && tab.value !== 3) notify('對方正在錄影')
+})
+watch(tab, (v) => {
+  if (v === 3) visited.value = true
+})
 watch(id, async () => (qr.value = await QR.toDataURL(url.value, { width: 320, margin: 2 })))
 watch(incoming, () => (taking.value = false))
 function join() {
@@ -173,7 +186,9 @@ function reload() {
     <div class="title flex justify-between items-center">
       <div>
         <h1>{{ host ? '我的房間' : '加入的房間' }}</h1>
-        <p>{{ host ? '邀請其他裝置，直接分享檔案、文字和畫面。' : '正在使用其他裝置的房間。' }}</p>
+        <p>
+          {{ host ? '邀請其他裝置，分享檔案、文字、畫面或一起唱歌。' : '正在使用其他裝置的房間。' }}
+        </p>
       </div>
       <button v-if="host" class="dark" @click="dialog = 'join'"><Plus />加入房間</button>
       <a v-else class="btn dark" href="/"><LogOut />離開房間</a>
@@ -191,8 +206,9 @@ function reload() {
             <button v-if="!online" class="plain" @click="reload"><RefreshCw />重試</button>
           </div>
           <div class="uuid flex items-center justify-between">
-            <code>{{ id }}</code
-            ><button class="plain" title="複製房間 ID" @click="copy(id)"><Copy /></button>
+            <code>{{ id }}</code><button class="plain" title="複製房間 ID" @click="copy(id)">
+              <Copy />
+            </button>
           </div>
           <div class="grid grid-cols-2 gap-3 mt-4">
             <button class="coral" @click="copy(url)"><Link2 />複製連結</button
@@ -215,7 +231,7 @@ function reload() {
         </div>
       </section>
       <section class="transfer flex flex-col">
-        <h2>傳輸中心</h2>
+        <h2>傳輸與娛樂</h2>
         <div class="tabs flex">
           <button
             v-for="(item, i) in tabs"
@@ -223,9 +239,13 @@ function reload() {
             :class="{ active: tab === i }"
             @click="tab = i"
           >
-            <component :is="item.icon" />{{ item.name }}
+            <component :is="item.icon" />{{ item.name
+            }}{{ i === 3 && songCount ? ' · ' + songCount : '' }}
           </button>
         </div>
+        <button v-if="activity && tab !== 3" class="plain mt-3" @click="tab = 3">
+          ● KTV · {{ activity }}
+        </button>
         <div
           v-if="tab === 0"
           class="drop flex flex-col items-center justify-center"
@@ -273,6 +293,14 @@ function reload() {
           <p>{{ local ? '正在分享畫面' : '選擇要分享的分頁、視窗或螢幕' }}</p>
           <button @click="local ? stop() : share()">{{ local ? '停止分享' : '開始共享' }}</button>
         </div>
+        <KaraokeRoom
+          v-if="visited"
+          v-show="tab === 3"
+          @activity="activity = $event"
+          :room="karaoke"
+          :connected="connected"
+          @notice="notify"
+        />
         <p class="hint"><ShieldCheck />WebRTC 加密傳輸</p>
       </section>
     </div>
@@ -323,12 +351,7 @@ function reload() {
         <p>{{ incoming.name }} · {{ incoming.size }} bytes</p>
         <div class="flex gap-3">
           <button @click="accept(false)">拒絕</button
-          ><button
-            class="coral"
-            @click="acceptFile"
-          >
-            接受檔案
-          </button>
+          ><button class="coral" @click="acceptFile">接受檔案</button>
         </div></template
       >
       <template v-else

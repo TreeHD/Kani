@@ -401,3 +401,10 @@ video {
     display: none;
   }
 }
+@media (max-width: 450px), (min-width: 768px) and (max-width: 980px) {
+  .tabs button {
+    flex-direction: column;
+    gap: 2px;
+    padding: 5px 0;
+  }
+}

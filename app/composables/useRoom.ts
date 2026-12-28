@@ -1,3 +1,4 @@
+import { Karaoke } from '../../rtc/plugins/karaoke'
 import { RoomClient, FileTransfer, ScreenShare, TextTransfer } from '../../rtc'
 export function useRoom(notify: (msg: string) => void) {
   const route = useRoute()
@@ -5,7 +6,9 @@ export function useRoom(notify: (msg: string) => void) {
   const files = new FileTransfer(),
     screen = new ScreenShare(),
     text = new TextTransfer()
-  const features = [files, screen, text]
+  const karaoke = new Karaoke(!route.params.id)
+  const features = [files, screen, text, karaoke]
+  karaoke.on('notice', notify)
   const room = new RoomClient({
     key: (localStorage.kaniKey ||= crypto.randomUUID() + crypto.randomUUID()),
     name: device,
@@ -37,6 +40,7 @@ export function useRoom(notify: (msg: string) => void) {
   return {
     ...toRefs(state),
     device,
+    karaoke,
     host: room.host,
     mode: (auto: boolean) => {
       localStorage.mode = auto ? 'auto' : 'manual'

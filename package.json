@@ -4,6 +4,7 @@
   "description": "Kani device sharing PWA and WebRTC feature framework",
   "scripts": {
     "test": "node tests/smoke.mjs",
+    "test:karaoke": "node tests/karaoke.mjs",
     "build": "nuxt generate && vite build",
     "dev": "npm run build && npm run preview",
     "preview": "vite preview --port 4180",
