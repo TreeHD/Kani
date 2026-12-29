@@ -2,6 +2,7 @@
 import { useRoom } from '../composables/useRoom'
 import {
   LogIn,
+  Menu,
   MicVocal,
   PanelsTopLeft,
   Plus,
@@ -83,6 +84,22 @@ const tabs = [
   { name: '共享畫面', icon: Monitor },
 ]
 const activity = ref('')
+const compact = window.matchMedia('(max-width: 767px)')
+const mobile = ref(compact.matches)
+const drawer = ref<HTMLElement>()
+function closeMenu() {
+  if (drawer.value instanceof HTMLDialogElement) drawer.value.close()
+}
+function openMenu() {
+  if (drawer.value instanceof HTMLDialogElement) drawer.value.showModal()
+}
+function resizeMenu() {
+  closeMenu()
+  mobile.value = compact.matches
+}
+compact.addEventListener('change', resizeMenu)
+onBeforeUnmount(() => compact.removeEventListener('change', resizeMenu))
+watch([isKtv, pending, incoming], closeMenu)
 const visited = ref(false)
 const songCount = ref(0)
 karaoke.on('change', (s) => {
@@ -193,20 +210,47 @@ function reload() {
         <button v-if="email" @click="dialog = 'account'"><Cloud />我的帳號</button>
         <a v-else-if="access" class="btn" href="/api/member/login"><LogIn />登入</a>
         <button v-else @click="dialog = 'guest'"><LogIn />登入</button>
+        <button
+          v-if="mobile"
+          aria-label="開啟選單"
+          aria-haspopup="dialog"
+          aria-controls="page-menu"
+          @click="openMenu"
+        >
+          <Menu />
+        </button>
       </div>
     </nav>
   </header>
   <div class="wrap shell">
-    <nav class="sidebar" aria-label="切換頁面">
-      <NuxtLink :to="home" :aria-current="!isKtv ? 'page' : undefined" :class="{ selected: !isKtv }"
-        ><PanelsTopLeft />房間</NuxtLink
-      >
-      <NuxtLink :to="ktv" :aria-current="isKtv ? 'page' : undefined" :class="{ selected: isKtv }"
-        ><MicVocal /><span>KTV</span><small v-if="songCount">{{ songCount }}</small></NuxtLink
-      >
-      <NuxtLink v-if="activity" :to="ktv" class="activity">● {{ activity }}</NuxtLink>
-    </nav>
+    <component
+      :is="mobile ? 'dialog' : 'aside'"
+      id="page-menu"
+      ref="drawer"
+      aria-label="頁面選單"
+      @click.self="closeMenu"
+    >
+      <nav class="sidebar" aria-label="切換頁面" @click="closeMenu">
+        <div v-if="mobile" class="flex items-center justify-between mb-4" @click.stop>
+          <h2>切換頁面</h2>
+          <button aria-label="關閉選單" @click="closeMenu"><X /></button>
+        </div>
+        <NuxtLink
+          :to="home"
+          :aria-current="!isKtv ? 'page' : undefined"
+          :class="{ selected: !isKtv }"
+          ><PanelsTopLeft />房間</NuxtLink
+        >
+        <NuxtLink :to="ktv" :aria-current="isKtv ? 'page' : undefined" :class="{ selected: isKtv }"
+          ><MicVocal /><span>KTV</span><small v-if="songCount">{{ songCount }}</small></NuxtLink
+        >
+        <NuxtLink v-if="activity" :to="ktv" class="activity">● {{ activity }}</NuxtLink>
+      </nav>
+    </component>
     <main class="min-w-0">
+      <NuxtLink v-if="mobile && activity" :to="ktv" class="mobile-activity"
+        >● {{ activity }}</NuxtLink
+      >
       <div class="title flex justify-between items-center">
         <div>
           <h1>{{ isKtv ? 'KTV' : host ? '我的房間' : '加入的房間' }}</h1>

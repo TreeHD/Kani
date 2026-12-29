@@ -413,13 +413,15 @@ video {
   grid-template-columns: 154px minmax(0, 1fr);
   gap: 32px;
 }
-.sidebar {
+aside#page-menu {
   position: sticky;
   top: 20px;
   margin-top: 38px;
+  align-self: start;
+}
+.sidebar {
   display: flex;
   flex-direction: column;
-  align-self: start;
   gap: 6px;
 }
 .sidebar a {
@@ -466,18 +468,43 @@ video {
   .shell {
     display: block;
   }
-  .sidebar {
-    margin: 14px 0 0;
-    position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
+  body:has(#page-menu[open]) {
+    overflow: hidden;
   }
-  .sidebar a {
+  dialog#page-menu {
+    inset: 0 0 0 auto;
+    margin: 0;
+    width: min(82vw, 320px);
+    height: 100%;
+    max-height: none;
+    background: #faf9f5;
+    color: inherit;
+  }
+  #page-menu::backdrop {
+    background: #172a4166;
+  }
+  .sidebar {
+    min-height: 100%;
+    padding: max(20px, env(safe-area-inset-top)) 20px 24px;
+  }
+  .mobile-activity {
+    display: block;
+    margin-top: 12px;
+    color: #b33d28;
     font-size: 14px;
-    padding: 9px 12px;
-    gap: 6px;
+    font-weight: bold;
   }
   .title {
     margin: 18px 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog#page-menu[open] {
+    animation: open-menu 180ms ease-out;
+  }
+}
+@keyframes open-menu {
+  from {
+    transform: translateX(100%);
   }
 }
